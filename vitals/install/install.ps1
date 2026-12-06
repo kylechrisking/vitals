@@ -70,8 +70,10 @@ Start-ScheduledTask -TaskName $name
 $tray = 'Vitals tray'
 Unregister-ScheduledTask -TaskName $tray -Confirm:$false -ErrorAction SilentlyContinue
 $usersName = $USERS.Translate([Security.Principal.NTAccount]).Value
-$trayAction = New-ScheduledTaskAction -Execute 'powershell.exe' `
-    -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$TrayDir\tray.ps1`""
+# Through conhost --headless: where Windows Terminal is the default console, a plain
+# powershell.exe -WindowStyle Hidden still opens a blank Terminal window, and closing it kills the tray.
+$trayAction = New-ScheduledTaskAction -Execute "$env:WINDIR\System32\conhost.exe" `
+    -Argument "--headless powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$TrayDir\tray.ps1`""
 $traySettings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
     -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
 # At sign-in, then every 5 minutes: if the dot was closed or crashed it comes back (a second copy just exits).
